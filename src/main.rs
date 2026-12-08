@@ -1,3 +1,5 @@
+mod control;
+mod gui;
 use std::{
     collections::{BTreeMap, VecDeque},
     env, fs,
@@ -107,18 +109,7 @@ fn report(history: &mut History) -> String {
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     match args.first().map(String::as_str) {
-        None => {
-            let exe = env::current_exe().expect("ruta del ejecutable");
-            eprintln!(
-                "{}",
-                Command::new("/usr/bin/python3")
-                    .arg("-I")
-                    .arg("-c")
-                    .arg(include_str!("interfaz.py"))
-                    .arg(exe)
-                    .exec()
-            );
-        }
+        None => return gui::run(),
         Some("monitor" | "diagnostico") => {
             let mut history = History::new();
             loop {
@@ -134,24 +125,26 @@ fn main() -> ExitCode {
                 thread::sleep(Duration::from_secs(2));
             }
         }
-        Some("control")
+        Some("control" | "controller")
             if args.len() == 3
                 && matches!(args[1].as_str(), "max" | "turbo" | "auto")
                 && matches!(args[2].as_str(), "0" | "60" | "180" | "300") =>
         {
-            eprintln!(
-                "{}",
-                Command::new("/usr/bin/pkexec")
-                    .args([
-                        "/usr/bin/bash",
-                        "-c",
-                        include_str!("control.sh"),
-                        "ventiladores",
-                        &args[1],
-                        &args[2]
-                    ])
-                    .exec()
-            );
+            if args[0] == "controller" {
+                match control::run(&args[1], args[2].parse().unwrap()) {
+                    Ok(()) => return ExitCode::SUCCESS,
+                    Err(error) => eprintln!("{error}"),
+                }
+            } else {
+                eprintln!(
+                    "{}",
+                    Command::new("/usr/bin/pkexec")
+                        .arg(env::current_exe().expect("ejecutable"))
+                        .arg("controller")
+                        .args(&args[1..])
+                        .exec()
+                );
+            }
         }
         _ => eprintln!(
             "Uso: ventiladores [diagnostico | monitor | control max|turbo|auto 0|60|180|300]"
