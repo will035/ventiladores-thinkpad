@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Ventiladores
+Comment=Consulta las RPM, las temperaturas y el control del ThinkPad
+Exec=/usr/bin/ventiladores
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=ThinkPad;RPM;temperatura;Thinkfan;
+StartupNotify=true
